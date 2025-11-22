@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Tenant Bürger-App Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+        
+        .hero-image {
+            background-size: cover;
+            background-position: center;
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem;
+            padding-bottom: 8rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .tile {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .tile:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .tile-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .tile-icon svg {
+            width: 32px;
+            height: 32px;
+            color: white;
+        }
+        
+        .tile-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .tile-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .weather-widget {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: rgba(255,255,255,0.95);
+            padding: 0.625rem 1.25rem;
+            border-radius: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4b5563;
+        }
+        
+        .weather-widget svg {
+            width: 18px;
+            height: 18px;
+            color: #9ca3af;
+        }
+        
+        .chatbot-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--primary-color);
+            color: white;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 -2px 12px rgba(0,0,0,0.1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+        }
+        
+        .chatbot-bar:hover {
+            background: var(--primary-color-dark);
+        }
+        
+        .chatbot-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .chatbot-icon svg {
+            width: 24px;
+            height: 24px;
+            color: white;
+        }
+        
+        .chatbot-text {
+            flex: 1;
+        }
+        
+        .chatbot-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+            color: white;
+        }
+        
+        .chatbot-desc {
+            font-size: 0.875rem;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .chatbot-status {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .tenant-switcher {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 1001;
+        }
+        
+        .tenant-switcher select {
+            padding: 0.5rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .deactivate-button {
+            background: #ef4444;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 1.5rem auto;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .deactivate-button svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .deactivate-button:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <!-- Tenant Switcher -->
+    <div class="tenant-switcher">
+        <select id="tenantSelect" onchange="switchTenant()">
+            <option value="schieder">Schieder-Schwalenberg</option>
+            <option value="musterstadt">Musterstadt</option>
+        </select>
+    </div>
+
+    <!-- Hero Section -->
+    <div class="hero-image" id="heroSection">
+        <div class="weather-widget" id="weatherWidget">
+            <i data-lucide="cloud"></i>
+            <span id="cityName">Schieder-Schwalenberg</span>
+            <span id="temperature">-3°C</span>
+            <span>·</span>
+            <span id="weatherDesc">Teilweise bewölkt</span>
+        </div>
+        <div style="text-align: center;">
+            <h1 style="font-size: 3.5rem; font-weight: 700; margin: 0;" id="cityTitle">Schieder-Schwalenberg</h1>
+            <p style="font-size: 1.25rem; margin-top: 0.5rem;">Ihre digitale Stadtverwaltung</p>
+        </div>
+    </div>
+
+    <!-- Deactivate Button -->
+    <button class="deactivate-button">
+        <i data-lucide="bell-off"></i>
+        Deaktivieren
+    </button>
+
+    <!-- Tile Grid -->
+    <div class="tile-grid" id="tileGrid">
+        <!-- Tiles werden dynamisch generiert -->
+    </div>
+
+    <!-- Chatbot Bar -->
+    <div class="chatbot-bar" id="chatbot">
+        <div class="chatbot-icon">
+            <i data-lucide="message-circle"></i>
+        </div>
+        <div class="chatbot-text">
+            <div class="chatbot-name" id="chatbotName">Schwalenbot</div>
+            <div class="chatbot-desc" id="chatbotDesc">Fragen Sie mich alles über Schieder-Schwalenberg...</div>
+        </div>
+        <div class="chatbot-status"></div>
+    </div>
+
+    <script>
+        // Tenant-Konfiguration
+        const tenants = {
+            schieder: {
+                name: 'Schieder-Schwalenberg',
+                primaryColor: '#0891b2',
+                primaryColorDark: '#0e7490',
+                heroImage: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=1200&h=400&fit=crop',
+                chatbotName: 'Schwalenbot',
+                chatbotDesc: 'Fragen Sie mich alles über Schieder-Schwalenberg...',
+                weather: {
+                    temp: '-3°C',
+                    desc: 'Teilweise bewölkt'
+                }
+            },
+            musterstadt: {
+                name: 'Musterstadt',
+                primaryColor: '#E91E63',
+                primaryColorDark: '#C2185B',
+                heroImage: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1200&h=400&fit=crop',
+                chatbotName: 'MusterBot',
+                chatbotDesc: 'Fragen Sie mich alles über Musterstadt...',
+                weather: {
+                    temp: '5°C',
+                    desc: 'Sonnig'
+                }
+            }
+        };
+
+        // Tiles-Konfiguration mit Lucide Icons
+        const tiles = [
+            { icon: 'bell', title: 'Benachrichtigungen', color: '#3b82f6', badge: 3 },
+            { icon: 'newspaper', title: 'Aktuelles', color: '#0891b2' },
+            { icon: 'calendar', title: 'Veranstaltungen', color: '#0891b2' },
+            { icon: 'building-2', title: 'Rathaus & Verwaltung', color: '#0891b2' },
+            { icon: 'file-text', title: 'Bürger-Services', color: '#0891b2' },
+            { icon: 'wrench', title: 'Mängelmelder', color: '#ea580c' },
+            { icon: 'trash-2', title: 'Abfall & Termine', color: '#10b981' },
+            { icon: 'alert-triangle', title: 'Notfall & Störungen', color: '#ef4444' },
+            { icon: 'palmtree', title: 'Tourismus & Freizeit', color: '#059669' },
+            { icon: 'graduation-cap', title: 'Bildung & Familie', color: '#a855f7' },
+            { icon: 'users', title: 'Vereine', color: '#f97316' },
+            { icon: 'users-round', title: 'Ratsinfos & Politik', color: '#7c3aed' },
+            { icon: 'mail', title: 'Kontakt & Anliegen', color: '#0891b2' }
+        ];
+
+        let currentTenant = 'schieder';
+
+        function switchTenant() {
+            const select = document.getElementById('tenantSelect');
+            currentTenant = select.value;
+            applyTenant();
+        }
+
+        function applyTenant() {
+            const tenant = tenants[currentTenant];
+            
+            // Update CSS Variables
+            document.documentElement.style.setProperty('--primary-color', tenant.primaryColor);
+            document.documentElement.style.setProperty('--primary-color-dark', tenant.primaryColorDark);
+            
+            // Update Hero
+            document.getElementById('heroSection').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('${tenant.heroImage}')`;
+            document.getElementById('cityTitle').textContent = tenant.name;
+            document.getElementById('cityName').textContent = tenant.name;
+            document.getElementById('temperature').textContent = tenant.weather.temp;
+            document.getElementById('weatherDesc').textContent = tenant.weather.desc;
+            
+            // Update Chatbot
+            document.getElementById('chatbotName').textContent = tenant.chatbotName;
+            document.getElementById('chatbotDesc').textContent = tenant.chatbotDesc;
+            
+            // Refresh icons
+            lucide.createIcons();
+        }
+
+        function renderTiles() {
+            const grid = document.getElementById('tileGrid');
+            grid.innerHTML = tiles.map(tile => `
+                <div class="tile">
+                    ${tile.badge ? `<div class="tile-badge">${tile.badge}</div>` : ''}
+                    <div class="tile-icon" style="background: ${tile.color};">
+                        <i data-lucide="${tile.icon}"></i>
+                    </div>
+                    <div class="tile-title">${tile.title}</div>
+                </div>
+            `).join('');
+            
+            // Initialize Lucide icons
+            lucide.createIcons();
+        }
+
+        // Initialize
+        renderTiles();
+        applyTenant();
+    </script>
+</body>
+</html>
